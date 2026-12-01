@@ -1,19 +1,213 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Recreación · Inicio</title>
-    <link rel="stylesheet" href="./styles.css" />
-  </head>
-  <body>
-    <header>
-      <!-- Tu marca, no la del sitio original -->
-    </header>
-    <main>
-      <!-- Pantalla 1 de 3 -->
-    </main>
-    <footer></footer>
-    <script src="./main.js"></script>
-  </body>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description"
+    content="Enlace-Portafolio: conecta con profesionales, muestra tus proyectos y encuentra empleo.">
+  <title>Enlace-Portafolio</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24">
+      <path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" />
+    </symbol>
+    <symbol id="i-user" viewBox="0 0 24 24">
+      <circle cx="12" cy="8" r="4" />
+      <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
+    </symbol>
+    <symbol id="i-briefcase" viewBox="0 0 24 24">
+      <rect x="3" y="7" width="18" height="13" rx="2" />
+      <path d="M9 7V5h6v2M3 13h18" />
+    </symbol>
+    <symbol id="i-like" viewBox="0 0 24 24">
+      <path d="M7 11v9H4v-9zM7 11l4-8c1.6 0 2.5 1.1 2.5 2.5V9H19a2 2 0 0 1 2 2.3l-1 6A2 2 0 0 1 18 19H7" />
+    </symbol>
+    <symbol id="i-comment" viewBox="0 0 24 24">
+      <path d="M4 5h16v11H9l-5 4z" />
+    </symbol>
+    <symbol id="i-send" viewBox="0 0 24 24">
+      <path d="M4 12l16-8-6 16-3-7z" />
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24">
+      <circle cx="9" cy="8" r="4" />
+      <path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6" />
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24">
+      <path d="M5 12l5 5 10-10" />
+    </symbol>
+    <symbol id="i-bookmark" viewBox="0 0 24 24">
+      <path d="M6 3h12v18l-6-4-6 4z" />
+    </symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24">
+      <path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" />
+    </symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24">
+      <path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z" />
+    </symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2" />
+    </symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M3 7l9 6 9-6" />
+    </symbol>
+    <symbol id="i-link" viewBox="0 0 24 24">
+      <path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" />
+    </symbol>
+  </svg>
+  <header class="topbar">
+    <div class="topbar-in">
+      <a class="brand" href="#inicio" aria-label="Enlace-Portafolio, ir a inicio">
+        <span class="mark" aria-hidden="true"></span>
+        <span class="brand-name">Enlace-Portafolio</span>
+      </a>
+      <label class="search">
+        <span class="sr">Buscar publicaciones y empleos</span>
+        <input id="q" type="search" placeholder="Buscar publicaciones y empleos" autocomplete="off">
+      </label>
+      <nav class="nav" aria-label="Principal">
+        <a href="#inicio"><svg class="ic" aria-hidden="true">
+            <use href="#i-home" />
+          </svg>Inicio</a>
+        <a href="#perfil"><svg class="ic" aria-hidden="true">
+            <use href="#i-user" />
+          </svg>Mi perfil</a>
+        <a href="#empleos"><svg class="ic" aria-hidden="true">
+            <use href="#i-briefcase" />
+          </svg>Empleos<span id="badge" class="badge" hidden></span></a>
+      </nav>
+      <button id="btn-theme" class="iconbtn" type="button" aria-label="Activar tema oscuro"></button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section id="view-inicio" class="view layout" aria-label="Inicio">
+      <aside class="col-left">
+        <div class="card mini">
+          <div class="mini-cover"></div>
+          <span class="av lg" style="--h:205">AR</span>
+          <h2>Alex Rivera</h2>
+          <p class="muted">Desarrolladora web junior</p>
+          <a class="btn ghost sm" href="#perfil"><svg class="ic" aria-hidden="true">
+              <use href="#i-user" />
+            </svg>Ver mi portafolio</a>
+        </div>
+      </aside>
+
+      <div class="col-main stack">
+        <form id="composer" class="card composer">
+          <label for="post-text" class="sr">Escribe una publicación</label>
+          <textarea id="post-text" rows="3" maxlength="400" placeholder="Comparte un avance de tu proyecto…"></textarea>
+          <div class="composer-foot">
+            <span id="count" class="muted">0/400</span>
+            <button class="btn" type="submit"><svg class="ic" aria-hidden="true">
+                <use href="#i-send" />
+              </svg>Publicar</button>
+          </div>
+        </form>
+        <div id="feed" class="stack"></div>
+      </div>
+
+      <aside class="col-right">
+        <div class="card">
+          <h2 class="h3">Personas que podrías conocer</h2>
+          <ul id="suggest" class="list"></ul>
+        </div>
+      </aside>
+    </section>
+
+    <section id="view-perfil" class="view stack" aria-label="Mi perfil" hidden>
+      <div class="card profile">
+        <div class="banner"></div>
+        <div class="profile-body">
+          <span class="av xl" style="--h:205">AR</span>
+          <div class="profile-head">
+            <div>
+              <h1>Alex Rivera</h1>
+              <p>Desarrolladora web junior · HTML, CSS y JavaScript</p>
+              <p class="muted">Miami, Florida · 238 conexiones</p>
+            </div>
+            <div class="actions">
+              <button id="btn-contact" class="btn" type="button"><svg class="ic" aria-hidden="true">
+                  <use href="#i-mail" />
+                </svg>Contactar</button>
+              <button id="btn-share" class="btn ghost" type="button"><svg class="ic" aria-hidden="true">
+                  <use href="#i-link" />
+                </svg>Compartir perfil</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="h3">Acerca de</h2>
+        <p>Construyo páginas rápidas y accesibles. Me gusta convertir una idea en una interfaz clara y probarla con
+          personas reales antes de pulirla.</p>
+      </div>
+
+      <div class="card">
+        <h2 class="h3">Proyectos destacados</h2>
+        <div class="projects">
+          <article class="project">
+            <h3>Recetario escolar</h3>
+            <p class="muted">Buscador de recetas con filtros por ingrediente.</p>
+            <p class="chips"><span>HTML</span><span>CSS</span><span>JS</span></p>
+          </article>
+          <article class="project">
+            <h3>Agenda de estudio</h3>
+            <p class="muted">Lista de tareas con recordatorios guardados en el navegador.</p>
+            <p class="chips"><span>JS</span><span>localStorage</span></p>
+          </article>
+          <article class="project">
+            <h3>Landing de barrio</h3>
+            <p class="muted">Página responsive para un negocio local, pensada para móvil.</p>
+            <p class="chips"><span>CSS Grid</span><span>Responsive</span></p>
+          </article>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="h3">Experiencia</h2>
+        <ul class="list">
+          <li class="exp"><span class="dot"></span>
+            <div><strong>Práctica de desarrollo web</strong>
+              <p class="muted">Taller comunitario · 2026</p>
+              <p>Maquetación de sitios y revisión de accesibilidad.</p>
+            </div>
+          </li>
+          <li class="exp"><span class="dot"></span>
+            <div><strong>Tutora de programación</strong>
+              <p class="muted">Club de estudiantes · 2025</p>
+              <p>Acompañé a 15 compañeros en sus primeras páginas web.</p>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2 class="h3">Habilidades</h2>
+        <p class="chips big"><span>HTML semántico</span><span>CSS responsive</span><span>JavaScript</span><span>Git y
+            GitHub</span><span>Accesibilidad</span><span>Lighthouse</span></p>
+      </div>
+    </section>
+
+    <section id="view-empleos" class="view stack" aria-label="Empleos" hidden>
+      <div class="card">
+        <h1 class="h2">Empleos para ti</h1>
+        <div id="filters" class="filters" role="group" aria-label="Filtrar por modalidad"></div>
+        <p id="jobs-count" class="muted" aria-live="polite"></p>
+      </div>
+      <div id="jobs" class="stack"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <script src="main.js"></script>
+</body>
+
 </html>
