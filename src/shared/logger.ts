@@ -1,20 +1,48 @@
-// Registro mínimo. `debug` solo escribe cuando DEBUG=true (historia H2.2).
-// En producción no debe aparecer ningún mensaje de depuración.
+function isDebugEnabled(): boolean {
+  if (typeof process === 'undefined' || !process.env) {
+    return false;
+  }
 
-const debugEnabled = process.env.DEBUG === 'true';
-
-function stamp(): string {
-  return new Date().toISOString();
+  return (
+    process.env.NODE_ENV === 'development' &&
+    process.env.DEBUG === 'true'
+  );
 }
 
 export const logger = {
-  info(message: string): void {
-    console.log(`${stamp()} INFO  ${message}`);
+  debug(message: string, meta?: unknown): void {
+    if (!isDebugEnabled()) {
+      return;
+    }
+
+    if (meta !== undefined) {
+      console.debug(`[DEBUG] ${message}`, meta);
+    } else {
+      console.debug(`[DEBUG] ${message}`);
+    }
   },
+
+  info(message: string, meta?: unknown): void {
+    if (meta !== undefined) {
+      console.info(`[INFO] ${message}`, meta);
+    } else {
+      console.info(`[INFO] ${message}`);
+    }
+  },
+
+  warn(message: string, meta?: unknown): void {
+    if (meta !== undefined) {
+      console.warn(`[WARN] ${message}`, meta);
+    } else {
+      console.warn(`[WARN] ${message}`);
+    }
+  },
+
   error(message: string, error?: unknown): void {
-    console.error(`${stamp()} ERROR ${message}`, error ?? '');
-  },
-  debug(message: string): void {
-    if (debugEnabled) console.log(`${stamp()} DEBUG ${message}`);
+    if (error !== undefined) {
+      console.error(`[ERROR] ${message}`, error);
+    } else {
+      console.error(`[ERROR] ${message}`);
+    }
   },
 };

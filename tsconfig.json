@@ -2,11 +2,18 @@
   // TypeScript solo REVISA los tipos (npm run typecheck); no genera archivos.
   // El backend lo ejecuta Node.js directamente y el frontend lo empaqueta Vite.
   "compilerOptions": {
+    "jsx": "react",
     "target": "es2023",
-    "lib": ["es2023", "dom", "dom.iterable"],
+    "lib": [
+      "es2023",
+      "dom",
+      "dom.iterable"
+    ],
     "module": "nodenext",
     "moduleResolution": "nodenext",
-    "types": ["node"],
+    "types": [
+      "node"
+    ],
     "strict": true,
     "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true,
@@ -17,5 +24,10 @@
     "isolatedModules": true,
     "skipLibCheck": true
   },
-  "include": ["src", "db", "tests", "*.ts"]
+  "include": [
+    "src",
+    "db",
+    "tests",
+    "*.ts"
+  ]
 }

@@ -1,56 +1,24 @@
-// Arma la aplicación Express: conecta las rutas de cada funcionalidad del producto.
-// Recibe sus dependencias (el pool de la base de datos) en lugar de crearlas: así las
-// pruebas de integración pueden pasar la base de pruebas.
-import { existsSync } from 'node:fs';
-import path from 'node:path';
-import express, { type ErrorRequestHandler } from 'express';
-import { ZodError } from 'zod';
+import express, { type Express } from 'express';
+import { contactRouter } from '../contact/contact.routes.ts';
+import { profileRouter } from '../profiles/profile.routes.ts';
+import { projectRouter } from '../projects/project.routes.ts';
 import type { Pool } from '../shared/db.ts';
-import { logger } from '../shared/logger.ts';
-import { createTaskRepository } from '../tasks/task.repository.ts';
-import { createTaskRouter } from '../tasks/task.routes.ts';
+import { technologyRouter } from '../technologies/technology.routes.ts';
 
-const webDist = path.resolve(import.meta.dirname, '../../dist/web');
-
-const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
-  if (error instanceof ZodError) {
-    res.status(400).json({ error: 'Datos no válidos', issues: error.issues });
-    return;
-  }
-  logger.error('Error no controlado', error);
-  res.status(500).json({ error: 'Error interno del servidor' });
-};
-
-export function createApp({ pool }: { pool: Pool }) {
+export function createApp(pool: Pool): Express {
   const app = express();
-  app.disable('x-powered-by');
-  app.use(express.json({ limit: '100kb' }));
 
-  app.use((req, _res, next) => {
-    logger.debug(`${req.method} ${req.url}`);
-    next();
+  app.locals.pool = pool;
+  app.use(express.json());
+
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({ status: 'ok' });
   });
 
-  app.get('/api/health', async (_req, res) => {
-    await pool.query('SELECT 1');
-    res.json({ status: 'ok' });
-  });
+  app.use('/api/projects', projectRouter);
+  app.use('/api/profiles', profileRouter);
+  app.use('/api/technologies', technologyRouter);
+  app.use('/api/contact', contactRouter);
 
-  // Una línea por funcionalidad. Cuando agregues src/sales, aquí va /api/sales.
-  app.use('/api/tasks', createTaskRouter(createTaskRepository(pool)));
-
-  app.use('/api', (_req, res) => {
-    res.status(404).json({ error: 'Ruta no encontrada' });
-  });
-
-  // En producción el mismo servidor entrega el frontend ya construido (npm run build).
-  if (existsSync(webDist)) {
-    app.use(express.static(webDist));
-    app.get(/^\/(?!api\/).*/, (_req, res) => {
-      res.sendFile(path.join(webDist, 'index.html'));
-    });
-  }
-
-  app.use(errorHandler);
   return app;
 }
