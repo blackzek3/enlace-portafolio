@@ -1,10 +1,10 @@
 import { Router, type Request, type Response } from 'express';
-import { logger } from '../shared/logger.ts';
+import { logger } from '../shared/logger.js';
 import type { CreateContactMessageInput } from './contact.model.js';
 import {
     createContactMessage,
     listContactMessages,
-} from './contact.sql.ts';
+} from './contact.sql.js';
 
 export const contactRouter = Router();
 
