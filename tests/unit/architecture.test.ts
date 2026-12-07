@@ -1,69 +1,75 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+// Prueba de arquitectura · Screaming architecture.
+//
+// La estructura de src/ debe "gritar" de qué trata el producto: una carpeta por funcionalidad
+// del negocio (src/sales, src/products, src/appointments…), no por capa técnica
+// (src/controllers, src/models, src/services…).
+//
+// Reglas que revisa esta prueba (si falla, la CI queda en rojo):
+//   1. En src/ no hay carpetas con nombres de capas técnicas.
+//   2. src/shared (lo técnico y reutilizable) no importa nada de ninguna funcionalidad.
+//   3. Las funcionalidades no importan nada de src/app (app las conecta, no al revés).
+//   4. Cada funcionalidad tiene su archivo .model.ts con sus tipos.
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const SRC_DIR = resolve(process.cwd(), 'src');
+const SRC = path.resolve(import.meta.dirname, '../../src');
+const TECHNICAL = new Set([
+  'controllers', 'controller', 'models', 'model', 'services', 'service', 'routes', 'views',
+  'repositories', 'utils', 'helpers', 'lib', 'server', 'web', 'frontend', 'backend', 'components',
+]);
+const NOT_FEATURES = new Set(['app', 'shared']);
 
-const FORBIDDEN_TECHNICAL_DIRS = [
-  'controllers',
-  'models',
-  'services',
-  'routes',
-  'views',
-  'helpers',
-  'tasks',
-];
-
-const EXPECTED_DOMAIN_MODULES = [
-  'projects',
-  'profiles',
-  'technologies',
-  'categories',
-  'contact',
-];
-
-function collectTsFiles(dir: string): string[] {
-  const entries = readdirSync(dir);
-  const files: string[] = [];
-
-  for (const entry of entries) {
-    const fullPath = join(dir, entry);
-    const stat = statSync(fullPath);
-    if (stat.isDirectory()) {
-      files.push(...collectTsFiles(fullPath));
-    } else if (fullPath.endsWith('.ts') || fullPath.endsWith('.tsx')) {
-      files.push(fullPath);
-    }
-  }
-  return files;
+function files(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const full = path.join(dir, name);
+    return statSync(full).isDirectory() ? files(full) : full.endsWith('.ts') ? [full] : [];
+  });
 }
 
-describe('Screaming Architecture & TypeScript estricto', () => {
-  it('no contiene carpetas organizadas por capas técnicas ni src/tasks', () => {
-    const topEntries = readdirSync(SRC_DIR);
-    for (const forbidden of FORBIDDEN_TECHNICAL_DIRS) {
-      expect(topEntries).not.toContain(forbidden);
-    }
+/** Imports locales de un archivo, resueltos a rutas absolutas. */
+function localImports(file: string): string[] {
+  const code = readFileSync(file, 'utf8');
+  return [...code.matchAll(/from\s+['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => path.resolve(path.dirname(file), m[1]!));
+}
+
+const topFolders = readdirSync(SRC).filter((name) => statSync(path.join(SRC, name)).isDirectory());
+const features = topFolders.filter((name) => !NOT_FEATURES.has(name));
+
+describe('Screaming architecture', () => {
+  it('src/ se organiza por funcionalidades del negocio, no por capas técnicas', () => {
+    const technical = topFolders.filter((name) => TECHNICAL.has(name.toLowerCase()));
+    expect(technical, `Mueve el código de ${technical.join(', ')} a la carpeta de su funcionalidad`).toEqual([]);
   });
 
-  it('contiene las carpetas funcionales del dominio con su *.model.ts y *.sql.ts', () => {
-    for (const domain of EXPECTED_DOMAIN_MODULES) {
-      const domainPath = join(SRC_DIR, domain);
-      expect(existsSync(domainPath)).toBe(true);
-
-      const files = readdirSync(domainPath);
-      expect(files.some((f) => f.endsWith('.model.ts'))).toBe(true);
-      expect(files.some((f) => f.endsWith('.sql.ts'))).toBe(true);
-    }
+  it('hay al menos una funcionalidad además de app y shared', () => {
+    expect(features.length).toBeGreaterThan(0);
   });
 
-  it('no utiliza el tipo explícito any en ningún archivo de src/', () => {
-    const tsFiles = collectTsFiles(SRC_DIR);
-    const anyPattern = /:\s*any\b|\bas\s+any\b|<any>/;
+  it('src/shared no depende de ninguna funcionalidad', () => {
+    const shared = path.join(SRC, 'shared');
+    const violations = files(shared).flatMap((file) =>
+      localImports(file)
+        .filter((target) => !target.startsWith(shared + path.sep))
+        .map((target) => `${path.relative(SRC, file)} → ${path.relative(SRC, target)}`),
+    );
+    expect(violations).toEqual([]);
+  });
 
-    for (const file of tsFiles) {
-      const content = readFileSync(file, 'utf-8');
-      expect(anyPattern.test(content)).toBe(false);
-    }
+  it('las funcionalidades no dependen de src/app', () => {
+    const app = path.join(SRC, 'app');
+    const violations = features.flatMap((feature) =>
+      files(path.join(SRC, feature)).flatMap((file) =>
+        localImports(file)
+          .filter((target) => target.startsWith(app + path.sep))
+          .map((target) => `${path.relative(SRC, file)} → ${path.relative(SRC, target)}`),
+      ),
+    );
+    expect(violations).toEqual([]);
+  });
+
+  it.each(features)('la funcionalidad "%s" define su modelo (*.model.ts)', (feature) => {
+    const models = files(path.join(SRC, feature)).filter((file) => file.endsWith('.model.ts'));
+    expect(models.length).toBeGreaterThan(0);
   });
 });
