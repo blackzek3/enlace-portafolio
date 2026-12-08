@@ -1,8 +1,8 @@
-import { pool } from '../shared/db.js';
+import { pool } from '../shared/db.ts';
 import type {
     ProjectTechnologyDetail,
     Technology,
-} from './technology.model.js';
+} from './technology.model.ts';
 
 export async function listTechnologies(): Promise<Technology[]> {
     const { rows } = await pool.query<Technology>(

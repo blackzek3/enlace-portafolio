@@ -1,5 +1,5 @@
-import { pool } from '../shared/db.js';
-import type { Profile, UpdateProfileInput } from './profile.model.js';
+import { pool } from '../shared/db.ts';
+import type { Profile, UpdateProfileInput } from './profile.model.ts';
 
 const PROFILE_COLUMNS = `
   id,

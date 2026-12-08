@@ -1,8 +1,8 @@
-import { pool } from '../shared/db.js';
+import { pool } from '../shared/db.ts';
 import type {
     ContactMessage,
     CreateContactMessageInput,
-} from './contact.model.js';
+} from './contact.model.ts';
 
 const CONTACT_COLUMNS = `
   id,

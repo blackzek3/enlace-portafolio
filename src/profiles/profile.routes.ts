@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from 'express';
-import { logger } from '../shared/logger.js';
-import type { UpdateProfileInput } from './profile.model.js';
-import { getPrimaryProfile, updateProfile } from './profile.sql.js';
+import { logger } from '../shared/logger.ts';
+import type { UpdateProfileInput } from './profile.model.ts';
+import { getPrimaryProfile, updateProfile } from './profile.sql.ts';
 
 export const profileRouter = Router();
 

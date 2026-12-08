@@ -1,5 +1,5 @@
-import { pool } from '../shared/db.js';
-import type { Category, CreateCategoryInput } from './category.model.js';
+import { pool } from '../shared/db.ts';
+import type { Category, CreateCategoryInput } from './category.model.ts';
 
 export async function listCategories(): Promise<Category[]> {
     const { rows } = await pool.query<Category>(
