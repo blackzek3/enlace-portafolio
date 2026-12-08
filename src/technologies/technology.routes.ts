@@ -1,9 +1,9 @@
 import { Router, type Request, type Response } from 'express';
-import { logger } from '../shared/logger.js';
+import { logger } from '../shared/logger.ts';
 import {
     listTechnologies,
     listTechnologiesByProject,
-} from './technology.sql.js';
+} from './technology.sql.ts';
 
 export const technologyRouter = Router();
 

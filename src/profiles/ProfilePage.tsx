@@ -1,5 +1,5 @@
 import { createElement, useEffect, useState } from 'react';
-import type { Profile } from './profile.model.js';
+import type { Profile } from './profile.model.ts';
 
 export function ProfilePage() {
     const [profile, setProfile] = useState<Profile | null>(null);
