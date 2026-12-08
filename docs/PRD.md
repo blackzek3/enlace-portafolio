@@ -90,4 +90,77 @@ El que te tocó en el catálogo y cómo piensas resolverlo.
 
 ## 10. Riesgos y preguntas abiertas
 
--
+
+## 11. Modelo Entidad-Relación (PostgreSQL)
+
+El modelo relacional de **Enlace-portafolio** consta de **6 tablas** normalizadas y resuelve la relación **muchos a muchos (N:M)** entre proyectos y tecnologías mediante la tabla intermedia `PROJECT_TECHNOLOGIES`.
+
+```mermaid
+erDiagram
+    PROFILES ||--o{ PROJECTS : "publica"
+    PROFILES ||--o{ CONTACT_MESSAGES : "recibe"
+    CATEGORIES ||--o{ PROJECTS : "clasifica"
+    PROJECTS ||--o{ PROJECT_TECHNOLOGIES : "utiliza"
+    TECHNOLOGIES ||--o{ PROJECT_TECHNOLOGIES : "asociada_a"
+
+    PROFILES {
+        serial id PK
+        varchar full_name
+        varchar headline
+        text bio
+        varchar email UK
+        varchar github_url
+        varchar linkedin_url
+        timestamptz created_at
+    }
+
+    CATEGORIES {
+        serial id PK
+        varchar name UK
+        varchar slug UK
+    }
+
+    PROJECTS {
+        serial id PK
+        int profile_id FK
+        int category_id FK
+        varchar title
+        varchar slug UK
+        text description
+        varchar repo_url
+        varchar demo_url
+        varchar status
+        boolean featured
+        timestamptz created_at
+        timestamptz updated_at
+    }
+
+    TECHNOLOGIES {
+        serial id PK
+        varchar name UK
+        varchar category_type
+    }
+
+    PROJECT_TECHNOLOGIES {
+        int project_id PK,FK
+        int technology_id PK,FK
+        varchar proficiency_level
+    }
+
+    CONTACT_MESSAGES {
+        serial id PK
+        int profile_id FK
+        varchar sender_name
+        varchar sender_email
+        varchar subject
+        text message
+        boolean is_read
+        timestamptz created_at
+    }
+```
+
+### Descripción de entidades y relaciones
+* **`PROFILES` (1) → `PROJECTS` (N):** Un perfil profesional publica múltiples proyectos del portafolio.
+* **`CATEGORIES` (1) → `PROJECTS` (N):** Cada proyecto pertenece a una categoría temática (`Aplicaciones Web`, `APIs`, `Bases de Datos`, etc.).
+* **`PROJECTS` (N) ↔ `TECHNOLOGIES` (M) vía `PROJECT_TECHNOLOGIES`:** Relación muchos a muchos con clave primaria compuesta `(project_id, technology_id)` y el atributo propio `proficiency_level`.
+* **`PROFILES` (1) → `CONTACT_MESSAGES` (N):** Almacena los mensajes recibidos desde el formulario de contacto del portafolio. 
