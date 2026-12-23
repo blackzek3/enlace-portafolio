@@ -1,23 +1,37 @@
-// Historia H3.3 · Cola (FIFO) o cola de prioridad. Escríbela a mano.
-// Úsala para procesar trabajo en orden: pedidos, turnos, notificaciones.
-//
-// Reto: que `dequeue` sea O(1). Pista: un arreglo con `shift()` NO es O(1).
-// Si tu producto necesita prioridad, implementa un montículo (heap) binario.
+import { DoublyLinkedList } from './linked-list.ts';
 
 export class Queue<T> {
-  enqueue(_value: T): void {
-    throw new Error('Pendiente: H3.3');
-  }
+  private readonly list: DoublyLinkedList<T>;
 
-  dequeue(): T | undefined {
-    throw new Error('Pendiente: H3.3');
-  }
-
-  peek(): T | undefined {
-    throw new Error('Pendiente: H3.3');
+  constructor() {
+    this.list = new DoublyLinkedList<T>();
   }
 
   get size(): number {
-    throw new Error('Pendiente: H3.3');
+    return this.list.size;
+  }
+
+  isEmpty(): boolean {
+    return this.list.isEmpty();
+  }
+
+  enqueue(item: T): void {
+    this.list.append(item);
+  }
+
+  dequeue(): T | undefined {
+    return this.list.popFront();
+  }
+
+  peek(): T | undefined {
+    return this.list.peekFront();
+  }
+
+  clear(): void {
+    this.list.clear();
+  }
+
+  toArray(): T[] {
+    return this.list.toArray();
   }
 }

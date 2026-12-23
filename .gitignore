@@ -5,6 +5,7 @@ coverage/
 playwright-report/
 test-results/
 blob-report/
+logs/
 
 # Variables de entorno: NUNCA se suben (contienen contraseñas)
 .env

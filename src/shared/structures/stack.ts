@@ -1,51 +1,98 @@
-// EJEMPLO RESUELTO · Pila (LIFO: el último en entrar es el primero en salir).
-//
-// Está hecha con nodos enlazados, no con un arreglo: cada `push` crea un nodo nuevo
-// en memoria (asignación dinámica) y cada `pop` lo suelta para que el recolector de
-// basura lo libere. Es el equivalente en JavaScript de malloc/free en C (Unidad 5).
-//
-// Úsala como modelo para tus estructuras de la épica E3. Esas las escribes TÚ, a mano.
-
-type StackNode<T> = {
-  value: T;
-  next: StackNode<T> | null;
-};
-
 export class Stack<T> {
-  #top: StackNode<T> | null = null;
-  #size = 0;
+  private readonly items: T[];
 
-  /** Agrega un elemento arriba. O(1). */
-  push(value: T): void {
-    this.#top = { value, next: this.#top };
-    this.#size++;
-  }
-
-  /** Quita y devuelve el elemento de arriba, o undefined si está vacía. O(1). */
-  pop(): T | undefined {
-    if (this.#top === null) return undefined;
-    const { value, next } = this.#top;
-    this.#top = next;
-    this.#size--;
-    return value;
-  }
-
-  /** Mira el elemento de arriba sin quitarlo. O(1). */
-  peek(): T | undefined {
-    return this.#top?.value;
+  constructor() {
+    this.items = [];
   }
 
   get size(): number {
-    return this.#size;
+    return this.items.length;
   }
 
   isEmpty(): boolean {
-    return this.#size === 0;
+    return this.items.length === 0;
   }
 
-  /** Vacía la pila. */
+  push(item: T): void {
+    this.items.push(item);
+  }
+
+  pop(): T | undefined {
+    return this.items.pop();
+  }
+
+  peek(): T | undefined {
+    if (this.items.length === 0) {
+      return undefined;
+    }
+    return this.items[this.items.length - 1];
+  }
+
   clear(): void {
-    this.#top = null;
-    this.#size = 0;
+    this.items.length = 0;
+  }
+
+  toArray(): T[] {
+    return [...this.items];
+  }
+}
+
+export interface HistoryAction<T> {
+  label: string;
+  before: T;
+  after: T;
+}
+
+export class UndoRedoManager<T> {
+  private readonly undoStack: Stack<HistoryAction<T>>;
+  private readonly redoStack: Stack<HistoryAction<T>>;
+
+  constructor() {
+    this.undoStack = new Stack<HistoryAction<T>>();
+    this.redoStack = new Stack<HistoryAction<T>>();
+  }
+
+  get undoCount(): number {
+    return this.undoStack.size;
+  }
+
+  get redoCount(): number {
+    return this.redoStack.size;
+  }
+
+  canUndo(): boolean {
+    return !this.undoStack.isEmpty();
+  }
+
+  canRedo(): boolean {
+    return !this.redoStack.isEmpty();
+  }
+
+  record(action: HistoryAction<T>): void {
+    this.undoStack.push(action);
+    this.redoStack.clear();
+  }
+
+  undo(): HistoryAction<T> | undefined {
+    const action = this.undoStack.pop();
+    if (action === undefined) {
+      return undefined;
+    }
+    this.redoStack.push(action);
+    return action;
+  }
+
+  redo(): HistoryAction<T> | undefined {
+    const action = this.redoStack.pop();
+    if (action === undefined) {
+      return undefined;
+    }
+    this.undoStack.push(action);
+    return action;
+  }
+
+  clear(): void {
+    this.undoStack.clear();
+    this.redoStack.clear();
   }
 }

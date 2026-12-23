@@ -1,5 +1,11 @@
-import { Router, type Request, type Response } from 'express';
+import express, { Router, type Request, type Response } from 'express';
 import { logger } from '../shared/logger.ts';
+import { recordOperation } from '../shared/operation-log.ts';
+import {
+    parseProjectsCsv,
+    serializeProjectsToCsv,
+    type CsvImportError,
+} from './project.csv.ts';
 import {
     isProjectStatus,
     type CreateProjectInput,
@@ -32,8 +38,27 @@ function parsePositiveInt(raw: unknown): number | null {
     return parsed;
 }
 
+async function safeRecordOperation(
+    action: string,
+    entityId?: number | string,
+    details?: string
+): Promise<void> {
+    try {
+        await recordOperation({
+            action,
+            entity: 'projects',
+            ...(entityId !== undefined ? { entityId } : {}),
+            ...(details !== undefined ? { details } : {}),
+        });
+    } catch (error: unknown) {
+        logger.error('No se pudo escribir en operations.log', error);
+    }
+}
+
 function parseCreateInput(body: unknown): CreateProjectInput | null {
-    if (typeof body !== 'object' || body === null) return null;
+    if (typeof body !== 'object' || body === null) {
+        return null;
+    }
     const data = body as Record<string, unknown>;
 
     const profileId = parsePositiveInt(data.profile_id);
@@ -65,13 +90,17 @@ function parseCreateInput(body: unknown): CreateProjectInput | null {
 }
 
 function parseUpdateInput(body: unknown): UpdateProjectInput | null {
-    if (typeof body !== 'object' || body === null) return null;
+    if (typeof body !== 'object' || body === null) {
+        return null;
+    }
     const data = body as Record<string, unknown>;
     const input: UpdateProjectInput = {};
 
     if (data.category_id !== undefined) {
         const categoryId = parsePositiveInt(data.category_id);
-        if (!categoryId) return null;
+        if (!categoryId) {
+            return null;
+        }
         input.category_id = categoryId;
     }
 
@@ -108,17 +137,103 @@ function parseUpdateInput(body: unknown): UpdateProjectInput | null {
     }
 
     if (data.status !== undefined) {
-        if (!isProjectStatus(data.status)) return null;
+        if (!isProjectStatus(data.status)) {
+            return null;
+        }
         input.status = data.status;
     }
 
     if (data.featured !== undefined) {
-        if (typeof data.featured !== 'boolean') return null;
+        if (typeof data.featured !== 'boolean') {
+            return null;
+        }
         input.featured = data.featured;
     }
 
     return input;
 }
+
+// GET /api/projects/export (debe ir ANTES de /:id)
+projectRouter.get(
+    '/export',
+    async (_req: Request, res: Response): Promise<void> => {
+        try {
+            const projects = await listProjects(10000, 0);
+            const csv = serializeProjectsToCsv(projects);
+            await safeRecordOperation(
+                'EXPORT_CSV',
+                undefined,
+                `Exportados ${projects.length} proyectos`
+            );
+            res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+            res.setHeader(
+                'Content-Disposition',
+                'attachment; filename="proyectos.csv"'
+            );
+            res.status(200).send(csv);
+        } catch (error: unknown) {
+            logger.error('Error al exportar proyectos a CSV', error);
+            res.status(500).json({ error: 'Error interno al exportar CSV' });
+        }
+    }
+);
+
+// POST /api/projects/import (acepta text/csv o JSON { csv: "..." })
+projectRouter.post(
+    '/import',
+    express.text({ type: 'text/csv', limit: '5mb' }),
+    async (req: Request, res: Response): Promise<void> => {
+        const body = req.body as unknown;
+        let csvContent = '';
+
+        if (typeof body === 'string') {
+            csvContent = body;
+        } else if (
+            typeof body === 'object' &&
+            body !== null &&
+            'csv' in body &&
+            typeof (body as Record<string, unknown>).csv === 'string'
+        ) {
+            csvContent = (body as { csv: string }).csv;
+        }
+
+        if (csvContent.trim().length === 0) {
+            res.status(400).json({ error: 'Debes enviar contenido CSV no vacío.' });
+            return;
+        }
+
+        const parsed = parseProjectsCsv(csvContent);
+        const errors: CsvImportError[] = [...parsed.errors];
+        let inserted = 0;
+
+        for (const item of parsed.valid) {
+            try {
+                await createProject(item);
+                inserted += 1;
+            } catch (error: unknown) {
+                if (isPgError(error) && error.code === '23505') {
+                    errors.push({
+                        row: 0,
+                        reason: `Slug duplicado: ${item.slug}`,
+                    });
+                } else {
+                    errors.push({
+                        row: 0,
+                        reason: `No se pudo insertar ${item.slug}`,
+                    });
+                }
+            }
+        }
+
+        await safeRecordOperation(
+            'IMPORT_CSV',
+            undefined,
+            `Insertados=${inserted}, Errores=${errors.length}`
+        );
+
+        res.status(200).json({ inserted, errors });
+    }
+);
 
 // GET /api/projects
 projectRouter.get('/', async (req: Request, res: Response): Promise<void> => {
@@ -175,6 +290,7 @@ projectRouter.post('/', async (req: Request, res: Response): Promise<void> => {
     try {
         logger.debug('Creando proyecto', { slug: parsed.slug });
         const created = await createProject(parsed);
+        await safeRecordOperation('CREATE', created.id, `slug=${created.slug}`);
         res.status(201).json(created);
     } catch (error: unknown) {
         if (isPgError(error)) {
@@ -214,9 +330,13 @@ projectRouter.put('/:id', async (req: Request, res: Response): Promise<void> => 
             res.status(404).json({ error: 'Proyecto no encontrado' });
             return;
         }
+        await safeRecordOperation('UPDATE', updated.id, `title=${updated.title}`);
         res.status(200).json(updated);
     } catch (error: unknown) {
-        if (isPgError(error) && (error.code === '23505' || error.code === '23514')) {
+        if (
+            isPgError(error) &&
+            (error.code === '23505' || error.code === '23514')
+        ) {
             res
                 .status(400)
                 .json({ error: 'Datos duplicados o fuera de formato permitido' });
@@ -243,6 +363,7 @@ projectRouter.delete(
                 res.status(404).json({ error: 'Proyecto no encontrado' });
                 return;
             }
+            await safeRecordOperation('DELETE', id);
             res.status(204).send();
         } catch (error: unknown) {
             logger.error('Error al eliminar proyecto', error);

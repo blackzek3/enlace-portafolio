@@ -1,26 +1,74 @@
-// Historia H5.2 · Log de operaciones con descriptores de archivo (Unidad 3).
-//
-// Tu tarea: implementar un log "append-only" (solo se agrega al final) donde cada
-// operación de escritura de la API (crear, editar, borrar) deja una línea JSON.
-// Guárdalo en la carpeta data/ (por ejemplo data/operaciones.log): está en .gitignore y,
-// dentro de Docker, es la carpeta donde la aplicación tiene permiso de escritura.
-//
-// Reglas de la historia:
-//   1. Abre el archivo UNA vez con `open` de 'node:fs/promises' en modo 'a' (append).
-//      Eso te devuelve un FileHandle: el descriptor de archivo que el sistema operativo
-//      te prestó. Imprime `handle.fd` para ver su número.
-//   2. Escribe cada operación con `handle.write(...)`.
-//   3. Ciérralo con `handle.close()` cuando el servidor se apague (ver H6.1 en src/app/server.ts).
-//      Un descriptor que no se cierra es un recurso que el sistema no recupera.
-//
-// En la defensa te preguntarán: ¿qué es un descriptor?, ¿por qué hay que cerrarlo?,
-// ¿qué pasa si el proceso muere sin cerrarlo?
+import { mkdir, open, type FileHandle } from 'node:fs/promises';
+import { dirname } from 'node:path';
 
-export type OperationLog = {
-  write(entry: { action: string; entity: string; id?: number }): Promise<void>;
-  close(): Promise<void>;
-};
+export interface OperationLogEntry {
+  timestamp: string;
+  action: string;
+  entity: string;
+  entityId?: number | string;
+  details?: string;
+}
 
-export async function openOperationLog(_path: string): Promise<OperationLog> {
-  throw new Error('Pendiente: historia H5.2');
+export const DEFAULT_LOG_PATH = 'logs/operations.log';
+
+export async function recordOperation(
+  entry: Omit<OperationLogEntry, 'timestamp'>,
+  filePath: string = DEFAULT_LOG_PATH
+): Promise<void> {
+  await mkdir(dirname(filePath), { recursive: true });
+
+  const payload: OperationLogEntry = {
+    timestamp: new Date().toISOString(),
+    ...entry,
+  };
+  const line = `${JSON.stringify(payload)}\n`;
+  const buffer = Buffer.from(line, 'utf-8');
+
+  let handle: FileHandle | undefined;
+  try {
+    handle = await open(filePath, 'a');
+    let bytesWritten = 0;
+    while (bytesWritten < buffer.byteLength) {
+      const result = await handle.write(
+        buffer,
+        bytesWritten,
+        buffer.byteLength - bytesWritten
+      );
+      bytesWritten += result.bytesWritten;
+    }
+    await handle.sync();
+  } finally {
+    if (handle !== undefined) {
+      await handle.close();
+    }
+  }
+}
+
+export async function readOperationLogs(
+  filePath: string = DEFAULT_LOG_PATH
+): Promise<OperationLogEntry[]> {
+  let handle: FileHandle | undefined;
+  try {
+    handle = await open(filePath, 'r');
+    const content = await handle.readFile({ encoding: 'utf-8' });
+    return content
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0)
+      .map((line) => JSON.parse(line) as OperationLogEntry);
+  } catch (error: unknown) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'code' in error &&
+      (error as { code?: string }).code === 'ENOENT'
+    ) {
+      return [];
+    }
+    throw error;
+  } finally {
+    if (handle !== undefined) {
+      await handle.close();
+    }
+  }
 }

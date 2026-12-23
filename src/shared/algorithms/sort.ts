@@ -36,3 +36,32 @@ export function mergeSort<T>(_items: readonly T[], _compare: Compare<T>): T[] {
 export function quickSort<T>(_items: readonly T[], _compare: Compare<T>): T[] {
   throw new Error('Pendiente: H4.1');
 }
+
+export function binarySearch<T>(
+  sortedItems: readonly T[],
+  target: T,
+  compare: (a: T, b: T) => number
+): number {
+  let low = 0;
+  let high = sortedItems.length - 1;
+
+  while (low <= high) {
+    const mid = low + Math.floor((high - low) / 2);
+    const current = sortedItems.at(mid);
+    if (current === undefined) {
+      return -1;
+    }
+
+    const cmp = compare(current, target);
+    if (cmp === 0) {
+      return mid;
+    }
+    if (cmp < 0) {
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  return -1;
+}
